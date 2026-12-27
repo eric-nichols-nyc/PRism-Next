@@ -1,8 +1,7 @@
 # PRism
 
-PRism helps developers review public GitHub pull requests. The first screen
-accepts a URL locally. Preview stays unavailable until the [preview integration](docs/ROADMAP.md#1-preview)
-is complete.
+PRism gives you a read-only preview of a public GitHub pull request. Preview
+never starts a review, calls a model, or writes to GitHub.
 
 ## Local development
 
@@ -14,8 +13,24 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The home page lives in
-`app/page.tsx`. See the [design guide](docs/DESIGN.md) for the submission mockup.
+The home page lives in `app/page.tsx`. See the [design guide](docs/DESIGN.md)
+for the submission mockup.
+
+## Preview a pull request
+
+Open [localhost:3000](http://localhost:3000) and paste a public PR URL like
+`https://github.com/owner/repo/pull/123`. Typing or pasting sends nothing.
+Press Enter or select **Preview** to submit the URL to
+[`POST /api/previews`](docs/API-CONTRACT.md#request).
+
+After loading, the page shows the repository and PR number, short source and
+target commit IDs, changed files, additions, and deletions. Edit the URL to
+clear the result. Even if you restore the original URL, submit again to see
+the latest revision.
+
+If the lookup fails, the form keeps the URL and asks you to try again. For
+HTTP errors, find `error.code` in the POST response in your browser’s Network
+panel and look up the [recovery steps](docs/API-CONTRACT.md#failures).
 
 ## Preview limits
 

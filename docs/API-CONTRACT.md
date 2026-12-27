@@ -1,6 +1,6 @@
 # PRism API contract
 
-`POST /api/previews` is implemented. The submission form does not call it yet.
+The [home page form](../components/pull-request-input.tsx) calls `POST /api/previews`.
 Review confirmation, progress streaming, and report retrieval are
 [proposed endpoints](#proposed-endpoints).
 
@@ -30,9 +30,17 @@ GitHub. All responses use JSON and `Cache-Control: no-store`.
 
 ### Request
 
+Press Enter in the URL field or activate **Preview** to send one JSON POST to
+`/api/previews` without leaving the page. The form shows “Loading preview…”
+and ignores repeated submissions while the request is pending. When you edit
+the URL, the form clears the status and result, aborts any pending browser
+request, and ignores late responses. A GitHub lookup already running on the
+server may still finish.
+
 Send exactly one field, `url`. The [request parser](../app/api/previews/parse-request.ts)
-validates the body with Zod and checks the PR URL. It accepts copied links with
-surrounding whitespace, a trailing slash, a query, or a fragment.
+validates the body with Zod and checks for an HTTPS GitHub PR URL. It accepts
+surrounding whitespace, a trailing slash, a query, or a fragment. The examples
+below use simulated GitHub data. Use a real public PR URL when running locally.
 
 ```http
 POST /api/previews HTTP/1.1
@@ -71,7 +79,18 @@ exactly, with 50 files and 2,000 changed lines (additions plus deletions).
 Each preview reads both commit SHAs and the counts again because either branch
 can move.
 
+The form [validates the response](../lib/schemas/preview-response.ts) and shows
+the repository and PR number. It abbreviates the source (`head`) and target
+(`base`) SHAs to seven characters. For the example above, the summary reads
+`Source bbbbbbb → Target aaaaaaa · 50 files · +1200 −800`.
+
 ### Failures
+
+The form keeps the URL editable and shows “Couldn’t load the preview. Please
+try again.” It never retries automatically. For an HTTP error, inspect the
+`/api/previews` response in the browser’s Network panel for `error.code` and
+`error.message`. A network failure or an invalid success payload produces
+the same message on the page.
 
 **HTTP 400, zero GitHub calls.** An issue URL such as
 `https://github.com/Atlas/web/issues/142` fails URL validation before the lookup.
