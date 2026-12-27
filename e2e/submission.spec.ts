@@ -14,6 +14,18 @@ test("PRism opens in dark mode even under a light system theme", async ({
 });
 
 const example = "https://github.com/Atlas/web/pull/142";
+const pullRequest = {
+  repository: "Atlas/web",
+  number: 142,
+  title: "Add search",
+  author: "sam",
+  description: "Search all pages",
+  base: { branch: "main", sha: "a9d1738" + "a".repeat(33) },
+  head: { branch: "search", sha: "3dc8ae9" + "b".repeat(33) },
+  changedFiles: 6,
+  additions: 128,
+  deletions: 42,
+};
 
 for (const activation of ["field Enter", "click", "button Enter", "button Space"]) {
   test(`${activation} submits once without navigating`, async ({
@@ -22,20 +34,7 @@ for (const activation of ["field Enter", "click", "button Enter", "button Space"
     const pending = Promise.withResolvers<void>();
     await page.route("**/api/previews", async (route) => {
       await pending.promise;
-      await route.fulfill({
-        json: {
-          repository: "Atlas/web",
-          number: 142,
-          title: "Add search",
-          author: "sam",
-          description: "Search all pages",
-          base: { branch: "main", sha: "a".repeat(40) },
-          head: { branch: "search", sha: "b".repeat(40) },
-          changedFiles: 6,
-          additions: 128,
-          deletions: 42,
-        },
-      });
+      await route.fulfill({ json: pullRequest });
     });
     await page.goto("/");
     const field = page.getByRole("textbox", {
@@ -88,14 +87,56 @@ for (const activation of ["field Enter", "click", "button Enter", "button Space"
     await expect(preview).toBeEnabled();
     await expect(field).toHaveValue(example);
     await expect(page).toHaveURL("/");
-    await expect(page.getByText("bbbbbbb")).toBeVisible();
+    const card = page.getByRole("region", { name: "Pull request preview" });
+    await expect(card.getByText("3dc8ae9", { exact: true })).toBeVisible();
     await field.fill(example.slice(0, -1));
     await expect(field).toHaveValue(example.slice(0, -1));
     await expect(status).toBeEmpty();
-    await expect(page.getByText("bbbbbbb")).toHaveCount(0);
+    await expect(card).toHaveCount(0);
     expect(requests).toHaveLength(1);
   });
 }
+
+test("preview keeps markup literal and exposes both commits by keyboard", async ({
+  page,
+}) => {
+  const imageUrl = "https://example.invalid/pixel.png";
+  const description = `**Search** <img src="${imageUrl}">`;
+  const imageRequests: string[] = [];
+  await page.route(imageUrl, (route) => {
+    imageRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route("**/api/previews", (route) =>
+    route.fulfill({ json: { ...pullRequest, description } }),
+  );
+  await page.goto("/");
+  await page.getByRole("textbox").fill(example);
+  await page.getByRole("button", { name: "Preview" }).press("Enter");
+  const card = page.getByRole("region", { name: "Pull request preview" });
+  await expect(card.getByText(description, { exact: true })).toBeVisible();
+  await expect(card.locator("img")).toHaveCount(0);
+
+  for (const [label, revision] of [
+    ["Source", pullRequest.head],
+    ["Target", pullRequest.base],
+  ] as const) {
+    const summary = card.locator("summary").filter({ hasText: label });
+    await expect(
+      summary.getByText(revision.branch, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      summary.getByText(revision.sha.slice(0, 7), { exact: true }),
+    ).toBeVisible();
+    const fullSha = card.getByText(revision.sha, { exact: true });
+    await expect(fullSha).toBeHidden();
+    await page.keyboard.press("Tab");
+    await expect(summary).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(fullSha).toBeVisible();
+  }
+  expect(imageRequests).toEqual([]);
+});
 
 test("the layout fits the viewport while editing a long URL", async ({
   page,
