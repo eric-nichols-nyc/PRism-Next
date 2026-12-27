@@ -99,14 +99,33 @@ Run commands from the repository root with Node.js 24 (`nvm use`) and pnpm.
 | --- | --- |
 | `pnpm run dev` | Start Next.js in development mode |
 | `pnpm run lint` | Run ESLint |
+| `pnpm test` | Run Vitest and React Testing Library once |
+| `pnpm run test:e2e` | Build and run desktop and mobile Playwright tests in Chromium |
 | `pnpm run build` | Type-check and build the Next.js application |
 | `pnpm start` | Serve the production build for single-process lifecycle checks |
 | `openspec validate --all --strict` | Validate specs and active changes |
 
-Check [package.json](package.json) for available test scripts. The scaffold has
-none yet. Add `pnpm test` for Vitest with the first unit or component tests,
-use React Testing Library for components, and add `pnpm run test:e2e` for
-Playwright in change 01. Run the relevant suites as they become available.
+Install Chromium with `pnpm exec playwright install chromium` before the first
+browser run. Use `*.test.ts(x)` for Vitest and `e2e/*.spec.ts` for Playwright.
+Run the relevant suites and keep browser tests independent of provider credentials.
 
 For UI changes, also exercise the affected flow in the browser at desktop and
 mobile widths. Report which checks ran and any remaining gaps.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -2,7 +2,7 @@
 
 ## Why
 
-The home page still shows the Next.js starter. [Roadmap change 01](../../../docs/ROADMAP.md#1-preview) gives developers a place to enter a public GitHub pull request URL and lets us check the layout and keyboard flow before the preview API exists.
+The home page still shows the Next.js starter. [Roadmap change 01](../../../../docs/ROADMAP.md#1-preview) gives developers a place to enter a public GitHub pull request URL and lets us check the layout and keyboard flow before the preview API exists.
 
 ## What Changes
 

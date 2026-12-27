@@ -16,7 +16,7 @@ Keep the layout and page as Server Components. Update the title, description and
 
 ### Follow the submission composition
 
-Use the [design guide](../../../docs/DESIGN.md) and [submission mockup](../../../docs/images/PRism%20pull%20request%20review%20screen-1.png). Preserve the slim header, triangular brand mark, centered heading, URL row and static three-to-one reviewer diagram. Use a compact column capped at 1000px, with side padding and space for text wrapping. Stack the controls and role labels when space runs out. Allow the input to shrink and scroll its value internally. Keep the specialist names before the lead in reading order and hide decorative connectors from assistive technology.
+Use the [design guide](../../../../docs/DESIGN.md) and [submission mockup](../../../../docs/images/PRism%20pull%20request%20review%20screen-1.png). Preserve the slim header, triangular brand mark, centered heading, URL row and static three-to-one reviewer diagram. Use a compact column capped at 1000px, with side padding and space for text wrapping. Stack the controls and role labels when space runs out. Allow the input to shrink and scroll its value internally. Keep the specialist names before the lead in reading order and hide decorative connectors from assistive technology.
 
 The mockup's “Try an example” link implies a working preview. Show an example URL as a placeholder instead. Keep a separate associated label so the field remains identifiable after typing. Use static text for availability and suppress optional transitions under reduced motion.
 

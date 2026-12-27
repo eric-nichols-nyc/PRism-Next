@@ -47,8 +47,8 @@ requests start no work and that finished runs release capacity. Run the
 
 ## Recommended work order
 
-Changes 01 and 02 can start independently. Whichever starts first establishes
-Vitest and the `pnpm test` script. After 03 connects the form and API, use a
+Change 01 established Vitest and the `pnpm test` script. Change 02 can now
+use them for the preview API. After 03 connects the form and API, use a
 controlled runner in 04 to test the server lifecycle without model calls.
 The browser confirmation milestone follows when 05 connects the button.
 
@@ -87,6 +87,10 @@ checks below still apply regardless of the order we choose.
 ## 1. Preview
 
 ### 01 · `establish-ui-foundation`
+
+**Complete** · [OpenSpec change and verification](../openspec/changes/archive/2026-12-27-establish-ui-foundation/tasks.md#verification-results)
+
+The preview milestone remains open until 02 supplies the API and 03 connects the form.
 
 **Needs** none. Build the responsive shell for the [submission view](DESIGN.md#visual-references).
 
