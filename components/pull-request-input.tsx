@@ -5,6 +5,7 @@ import {
   previewSuccessSchema,
   type Preview,
 } from "../lib/schemas/preview-response";
+import PullRequestPreview from "./pull-request-preview";
 
 type PreviewState =
   | { status: "idle" | "loading" | "failure" }
@@ -98,13 +99,7 @@ export default function PullRequestInput() {
         {preview && `Preview loaded for ${preview.repository} #${preview.number}.`}
         {state.status === "failure" && "Couldn’t load the preview. Please try again."}
       </p>
-      {preview && (
-        <p className="mt-1 text-sm text-muted">
-          Source <code>{preview.head.sha.slice(0, 7)}</code> → Target{" "}
-          <code>{preview.base.sha.slice(0, 7)}</code> · {preview.changedFiles}{" "}
-          {preview.changedFiles === 1 ? "file" : "files"} · +{preview.additions} −{preview.deletions}
-        </p>
-      )}
+      {preview && <PullRequestPreview preview={preview} />}
     </form>
   );
 }

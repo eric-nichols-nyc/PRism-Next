@@ -158,6 +158,44 @@ async function startPreview() {
   return { user, field, preview, status, fetch, first, second };
 }
 
+test("the read-only card identifies the PR and its change counts", async () => {
+  const { first, status } = await startPreview();
+  await act(async () => first.resolve(Response.json(original)));
+
+  const card = within(screen.getByRole("region", { name: "Pull request preview" }));
+  expect(card.getByText("Atlas/web")).toHaveTextContent("Atlas/web #142");
+  expect(card.getByRole("heading", { name: "Add search" })).toBeVisible();
+  expect(card.getByText("@sam")).toBeVisible();
+  expect(card.getByText("Search all pages")).toBeVisible();
+  expect(status).not.toHaveTextContent(original.description);
+  expect(card.getByText("6 files")).toBeVisible();
+  expect(card.getByText("+128")).toBeVisible();
+  expect(card.getByText("−42")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /start review/i })).toBeNull();
+  expect(screen.queryByRole("link", { name: /start review/i })).toBeNull();
+});
+
+test.each([null, "", "  \n "])(
+  "the card shows zero counts and fallbacks for a missing author and description %j",
+  async (description) => {
+    const { first } = await startPreview();
+    const preview = {
+      ...original,
+      author: null,
+      description,
+      changedFiles: 0,
+      additions: 0,
+      deletions: 0,
+    };
+    await act(async () => first.resolve(Response.json(preview)));
+    expect(screen.getByText("Author unavailable")).toBeVisible();
+    expect(screen.getByText("No description provided.")).toBeVisible();
+    expect(screen.getByText("0 files")).toBeVisible();
+    expect(screen.getByText("+0")).toBeVisible();
+    expect(screen.getByText("−0")).toBeVisible();
+  },
+);
+
 test("restoring the URL leaves the form idle until a fresh submission", async () => {
   const { user, field, preview, status, fetch, first, second } = await startPreview();
   await user.keyboard("3");
@@ -174,9 +212,11 @@ test("restoring the URL leaves the form idle until a fresh submission", async ()
   expect(fetch.mock.calls[1][1]?.body).toBe(JSON.stringify({ url }));
   await act(async () => second.resolve(Response.json(updated)));
   expect(status).toHaveTextContent("Atlas/web #142");
-  expect(screen.getByRole("main")).toHaveTextContent(
-    "Source ddddddd → Target ccccccc · 8 files · +150 −50",
-  );
+  expect(screen.getByText("ddddddd")).toBeVisible();
+  expect(screen.getByText("ccccccc")).toBeVisible();
+  expect(screen.getByText("8 files")).toBeVisible();
+  expect(screen.getByText("+150")).toBeVisible();
+  expect(screen.getByText("−50")).toBeVisible();
   expect(screen.queryByText(/aaaaaaa|bbbbbbb/)).not.toBeInTheDocument();
 
   await user.keyboard("{Backspace}");
