@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PRism
 
-## Getting Started
+PRism helps developers review public GitHub pull requests. The first screen
+accepts a URL locally. Preview stays unavailable until the [preview integration](docs/ROADMAP.md#1-preview)
+is complete.
 
-First, run the development server:
+## Local development
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node.js 24.15 or later in the 24.x line and pnpm. From the repository root, run
+
+```sh
+nvm use
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). The home page lives in
+`app/page.tsx`. See the [design guide](docs/DESIGN.md) for the submission mockup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `pnpm run lint` runs ESLint.
+- `pnpm test` runs Vitest once. Component tests use React Testing Library and jsdom for keyboard interactions and accessible names.
+- `pnpm run build` type-checks and builds the production app.
 
-## Learn More
+Install Chromium once and again after Playwright upgrades, then run the browser suite.
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+pnpm exec playwright install chromium
+pnpm run test:e2e
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Playwright builds the app, starts a temporary production server on
+`127.0.0.1:3175` and checks the page at 1440 × 900 and 375 × 812. Leave that
+port free. Unlike jsdom, Chromium computes layout, so these tests can catch a
+focusable button that falls outside the viewport. Neither suite needs GitHub
+or model credentials.

@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-background: #090911;
+  --color-foreground: #f7f6fb;
+  --color-surface: #14141f;
+  --color-edge: #393747;
+  --color-muted: #b4b2c6;
+  --color-accent: #d1afff;
+  --color-focus: #c39aff;
+}
+
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-image: radial-gradient(
+    ellipse 65% 55% at 50% 15%,
+    #23183855,
+    transparent
+  );
+}
+
+.review-team {
+  --connector: #b690e8;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 3rem;
+}
+
+.review-team li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  padding: 1.5rem 0;
+  background: linear-gradient(115deg, #191825, var(--color-surface));
+  border: 1px solid var(--color-edge);
+  border-radius: 0.875rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.review-team li:last-child {
+  border-color: #745999;
+  background: linear-gradient(115deg, #251e37, #1c182b);
+  box-shadow: 0 0 40px #a776ff10;
+}
+
+.review-team li::before,
+.review-team li:last-child::after {
+  content: "";
+  position: absolute;
+  border: 0 solid var(--connector);
+}
+
+/* Join the stacked specialists along the left edge on narrow screens. */
+@media (width < 48rem) {
+  .review-team {
+    padding-left: 2rem;
+  }
+
+  .review-team li {
+    justify-content: flex-start;
+    padding: 0.875rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  .review-team svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .review-team li::before {
+    left: -1.75rem;
+    bottom: 50%;
+    width: 1.75rem;
+    height: calc(100% + 0.75rem + 2px);
+    border-width: 0 0 2px 2px;
+  }
+
+  .review-team li:first-child::before {
+    bottom: auto;
+    top: 50%;
+    height: 0.75rem;
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: 0.75rem;
+  }
+
+  .review-team li:nth-child(2)::before {
+    /* Leave room for the first branch's rounded corner. */
+    height: calc(100% + 2px);
+  }
+
+  .review-team li:last-child::before {
+    border-bottom-left-radius: 0.75rem;
+  }
+
+  .review-team li:last-child::after {
+    left: -0.875rem;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-width: 2px 2px 0 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+}
+
+/* Each outside branch spans one grid column plus the gap to the center. */
+@media (width >= 48rem) {
+  .review-team {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5.5rem 1rem;
+    margin-top: 4.5rem;
+  }
+
+  .review-team li:last-child {
+    grid-column: 2;
+  }
+
+  .review-team li::before {
+    top: 100%;
+    height: 2.75rem;
+    border-left-width: 2px;
+  }
+
+  .review-team li:first-child::before,
+  .review-team li:nth-child(3)::before {
+    width: calc(100% + 1rem + 2px);
+    left: 50%;
+    border-bottom-width: 2px;
+    border-bottom-left-radius: 1rem;
+  }
+
+  .review-team li:nth-child(3)::before {
+    left: auto;
+    right: 50%;
+    transform: scaleX(-1);
+  }
+
+  .review-team li:last-child::before {
+    top: -2.875rem;
+    height: 2.5rem;
+  }
+
+  .review-team li:last-child::after {
+    top: -1.125rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
 }
