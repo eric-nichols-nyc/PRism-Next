@@ -23,5 +23,5 @@
 
 ## 4. Verify change 02
 
-- [ ] 4.1 Run `pnpm run lint`, `pnpm test`, `pnpm run build` and `pnpm run test:e2e` without provider credentials. Verify the build exposes `/api/previews` and both existing browser projects still show the unavailable action with no submission.
+- [x] 4.1 Run `pnpm run lint`, `pnpm test`, `pnpm run build` and `pnpm run test:e2e` without provider credentials. Verify the build exposes `/api/previews` and both existing browser projects still show the unavailable action with no submission.
 - [ ] 4.2 Compare the results with every [preview scenario](specs/github-pr-preview/spec.md). Record the checks and mark only change 02 newly complete in the [roadmap](../../../docs/ROADMAP.md#1-preview), linking this record. Keep milestone 1 open for change 03 and verify `openspec validate --all --strict` passes.
