@@ -1,0 +1,66 @@
+schema: spec-driven
+
+context: |
+  PRism is a multi-agent AI-powered GitHub pull request
+  review application.
+
+  This repository is a Next.js App Router application.
+  Check package.json, next.config.ts, README.md, and docs/
+  for the tooling currently installed.
+
+  Architecture:
+    - Next.js App Router with React and TypeScript
+    - Tailwind CSS
+    - UI in app/ (layout.tsx, page.tsx, globals.css)
+    - Server-side GitHub access, provider credentials,
+      review state, and orchestration in this Next.js app
+    - Multi-agent review: Correctness, Architecture, and
+      Testing specialists, then a lead reviewer
+    - Server-Sent Events for progress
+    - In-memory review state
+
+  Installed tooling:
+    - Next.js, React, TypeScript
+    - Tailwind CSS 4
+    - ESLint with eslint-config-next
+    - pnpm and Node.js 24
+    - Commands: pnpm run dev, pnpm run lint, pnpm run build
+
+  Project documentation:
+    - docs/IDEA.md — Product vision and MVP scope
+    - docs/TECH-STACK.md — Technology decisions
+    - docs/ARCHITECTURE.md — System architecture
+    - docs/USER_FLOWS.md — Developer interactions
+    - docs/SYSTEM_FLOWS.md — Backend workflows
+    - docs/API-CONTRACT.md — Shared API conventions and ownership
+    - docs/DESIGN.md — Visual design direction
+    - docs/ROADMAP.md — MVP sequence, dependencies, and acceptance criteria
+
+  Read relevant project documentation before proposing
+  or implementing changes.
+
+  Follow repository instructions in AGENTS.md.
+
+rules:
+  proposal:
+    - Keep changes focused on a single feature.
+    - Identify dependencies and out-of-scope functionality.
+    - Avoid introducing unnecessary infrastructure.
+
+  specs:
+    - Include measurable acceptance criteria.
+    - Include relevant failure and edge cases.
+    - Describe observable application behavior.
+
+  design:
+    - Respect existing architectural boundaries.
+    - Keep UI in the Next.js App Router and server-only
+      credentials and orchestration on the server.
+    - Explain significant technical decisions.
+    - Reference existing design documentation for UI changes.
+
+  tasks:
+    - Break implementation into small, testable tasks.
+    - Include automated testing.
+    - Include verification steps.
+    - Update the roadmap when the feature is complete.
