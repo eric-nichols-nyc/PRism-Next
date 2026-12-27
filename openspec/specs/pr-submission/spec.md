@@ -40,18 +40,67 @@ The URL field and Preview button SHALL have accessible names and visible keyboar
 - **THEN** focus moves visibly from the field labelled “GitHub pull request URL” to the button labelled “Preview”
 - **AND** Shift+Tab returns visible focus to the named field with its value intact
 
-### Requirement: Unavailable preview preserves local input
+### Requirement: Explicit preview submission
 
-While preview is unavailable, PRism SHALL communicate that state in visible text and to assistive technology. Interacting with the controls MUST leave the URL editable and initiate no submission.
+The home page SHALL request a preview only on explicit submission. It MUST keep the URL editable and communicate loading, success and failure in visible text and to assistive technology. Submission, loading, success, failure, editing and retry MUST keep the browser on `/` without reloading the page.
 
-#### Scenario: Attempt to preview before the service is connected
-- **GIVEN** preview is unavailable and the field is empty, contains incomplete text or contains a public PR URL
+#### Scenario: Submit from the keyboard or by pointer
+- **GIVEN** entering or pasting a URL has sent no request
 - **WHEN** the developer presses Enter in the field, clicks Preview or activates the focused button with Enter or Space
-- **THEN** the button remains identifiable as unavailable and the field retains its value
-- **AND** the page neither reloads nor navigates and sends no preview, GitHub, review or model request
-- **AND** no loading indicator, validation result or simulated preview appears
+- **THEN** the browser sends one JSON POST to `/api/previews` containing only the string field `url` and stays on `/` without reloading
+- **AND** while the request is pending the page shows loading feedback, hides any prior result and ignores repeat submissions of the unchanged input
 
 #### Scenario: Reduced motion
-- **WHEN** a developer enables reduced motion and navigates between the field and Preview
-- **THEN** the preview availability message and role descriptions remain visible as text
-- **AND** focus is immediately visible without animation
+- **WHEN** a developer with reduced motion enabled uses the keyboard to request a preview
+- **THEN** focus is immediately visible and the team descriptions remain readable
+- **AND** the developer can identify loading and the eventual result without animation or color alone
+
+### Requirement: Current revision only
+
+PRism SHALL display only the result of the latest submission that has had no intervening edit. Any URL edit MUST immediately clear the preview, error or loading status and allow another submission.
+
+#### Scenario: A superseded request finishes late
+- **GIVEN** a lookup for PR 142 is pending and the developer edits the URL and submits PR 143
+- **WHEN** the first lookup succeeds or fails while the second is pending or after it finishes
+- **THEN** the first lookup cannot change the field, loading feedback, error or result for PR 143
+
+#### Scenario: Return to the same URL
+- **GIVEN** the developer edits a pending URL and restores the original text
+- **WHEN** the original response arrives
+- **THEN** no result appears until a new submission succeeds or fails
+- **AND** a new submission of that URL can show a different pair of commits and counts
+
+### Requirement: Readable pull request details
+
+A successful preview SHALL identify the repository, PR number, title, author, description, source and target branches with their respective commit SHAs, changed files, additions and deletions. PRism MUST treat all repository text as untrusted plain text.
+
+#### Scenario: Long or missing metadata
+- **WHEN** a preview includes a long unbroken branch name or title and a null author or absent description text
+- **THEN** the page identifies missing values in plain language and keeps the available details readable without horizontal scrolling at 375 × 812 and 1440 × 900 CSS pixels
+
+#### Scenario: Repository text contains markup
+- **WHEN** the description contains Markdown and an HTML image tag
+- **THEN** the description displays as literal text without creating an image, loading an external resource or executing code
+
+### Requirement: Recoverable preview errors
+
+On failure PRism SHALL show actionable guidance, retain the submitted URL for editing or resubmission, and show no preview. It MUST NOT retry automatically or expose raw failure bodies.
+
+#### Scenario: Invalid URL or inaccessible PR
+- **WHEN** the developer submits an empty field, malformed text or an issue URL
+- **THEN** the page shows the expected format `https://github.com/owner/repo/pull/123`
+- **AND** for a subsequent `pr_unavailable` response it asks the developer to check the current URL and public access without revealing private details
+
+#### Scenario: One or both size limits exceeded
+- **WHEN** the service returns `pr_too_large`
+- **THEN** the page recommends a smaller PR and shows the actual and maximum counts for each exceeded limit only
+- **AND** a response reporting 11 of 10 files and 501 of 500 changed lines shows both comparisons
+
+#### Scenario: Rate limit with or without a delay
+- **WHEN** the service returns `github_rate_limited`
+- **THEN** the page advises retrying later and includes the delay in seconds only when supplied
+
+#### Scenario: Failed or unreadable lookup
+- **WHEN** a server error, timeout, broken connection or malformed response prevents a usable preview
+- **THEN** loading ends with safe retry guidance
+- **AND** submitting again can replace the error with a fresh preview without a page reload

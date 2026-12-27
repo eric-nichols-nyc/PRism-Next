@@ -110,7 +110,7 @@ checks below still apply regardless of the order we choose.
 
 ### 03 · `add-pr-submission-experience`
 
-**Implementation complete** · [OpenSpec tasks 1.1–2.2](../openspec/changes/add-pr-submission-experience/tasks.md)
+**Implementation complete** · [OpenSpec tasks 1.1–2.2](../openspec/changes/archive/2026-12-27-add-pr-submission-experience/tasks.md)
 
 **Needs** 01, 02. Connect the URL form to preview.
 

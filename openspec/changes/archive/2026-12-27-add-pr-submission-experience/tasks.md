@@ -12,4 +12,4 @@
 - [x] 2.1 Build the compact preview card following the [design](design.md). Test PR identity, source and target with accessible full SHAs, counts including zeros, missing author and description, and literal markup. Check that no Start review action appears.
 - [x] 2.2 Add actionable errors for URL format, public access, exceeded limits, rate limits and temporary failures. Test single and combined custom limits, known and unknown delays, malformed JSON, network failure, edit and successful manual retry. Assert no automatic retry or raw error body appears.
 
-[Implementation is complete](../../../docs/ROADMAP.md#1-preview) through task 2.2. [Task 2.3 and sections 3 and 4](../verify-preview-milestone/tasks.md) remain open for milestone 1.
+[Implementation is complete](../../../../docs/ROADMAP.md#1-preview) through task 2.2. [Task 2.3 and sections 3 and 4](../../verify-preview-milestone/tasks.md) remain open for milestone 1.
