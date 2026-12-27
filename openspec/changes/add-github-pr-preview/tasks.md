@@ -17,7 +17,7 @@
 
 - [x] 3.1 Read the [two server settings](design.md#make-limits-explicit) and document their defaults in the README. Test absent, custom and invalid settings, including HTTP 500 with no outbound lookup for invalid configuration.
 - [x] 3.2 Enforce both inclusive limits. Test 49/50/51 files and 1,999/2,000/2,001 combined lines independently, both limits exceeded together, and custom limits. Check exact actual and maximum values for each violation.
-- [ ] 3.3 Connect `app/api/previews/route.ts` to validation, lookup and limits. Exercise the exported POST with real Request objects and simulated GitHub responses. Assert each scenario's status, JSON shape, no-store policy, retry headers and safe messages. Verify malformed JSON and unsupported media types make zero outbound requests.
+- [x] 3.3 Connect `app/api/previews/route.ts` to validation, lookup and limits. Exercise the exported POST with real Request objects and simulated GitHub responses. Assert each scenario's status, JSON shape, no-store policy, retry headers and safe messages. Verify malformed JSON and unsupported media types make zero outbound requests.
 - [ ] 3.4 Across success, rejection and repeat attempts, assert the complete outbound call list contains only the expected metadata reads. Include instructions in a fixture description and verify they stay inert. Check that no review ID, session creation, model call or repository write occurs.
 - [ ] 3.5 Update [the API guide](../../../docs/API-CONTRACT.md) to identify the implemented endpoint, leaving later routes proposed. Include a request, success and failure examples and a reproducible focused Vitest command. Run it and verify the invalid URL and invalid upstream data cases make zero and one GitHub calls respectively.
 

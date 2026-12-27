@@ -3,12 +3,10 @@ import {
   parsePullRequestUrl,
   previewRequestSchema,
 } from "../../../lib/schemas/preview-request";
+import { previewJson } from "./response";
 
 function previewError(status: 400 | 415 | 500, code: string, message: string) {
-  return Response.json(
-    { error: { code, message } },
-    { status, headers: { "Cache-Control": "no-store" } },
-  );
+  return previewJson({ error: { code, message } }, status);
 }
 
 export async function parsePreviewRequest(request: Request) {
