@@ -21,9 +21,9 @@ The submission screen accepts a URL locally. Before a developer can confirm a re
 
 ## Impact
 
-[Change 02](../../../docs/ROADMAP.md#1-preview) has no prerequisite. It reuses the existing Next.js App Router and Vitest setup, adds Zod for runtime validation and documents the HTTP contract. Public GitHub reads require no credentials.
+[Change 02](../../../../docs/ROADMAP.md#1-preview) has no prerequisite. It reuses the existing Next.js App Router and Vitest setup, adds Zod for runtime validation and documents the HTTP contract. Public GitHub reads require no credentials.
 
-The [submission screen](../../specs/pr-submission/spec.md) keeps its unavailable Preview button. Change 03 connects that screen and completes the preview milestone. Confirmation and session creation belong to change 04. Diffs, file reads and agent work stay outside this change.
+The [submission screen](../../../specs/pr-submission/spec.md) keeps its unavailable Preview button. Change 03 connects that screen and completes the preview milestone. Confirmation and session creation belong to change 04. Diffs, file reads and agent work stay outside this change.
 
 ## Learning objectives
 
