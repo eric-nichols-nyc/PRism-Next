@@ -172,6 +172,7 @@ test.each([
   ["negative file count", { changed_files: -1 }],
   ["fractional additions", { additions: 1.5 }],
   ["unsafe deletions", { deletions: Number.MAX_SAFE_INTEGER + 1 }],
+  ["unsafe combined line count", { additions: Number.MAX_SAFE_INTEGER, deletions: 2 }],
 ])("rejects invalid GitHub metadata: %s", async (_, fields) => {
   const response = Response.json({ ...githubPR, ...fields });
   await expectLookupError(response, "invalid_github_response");
