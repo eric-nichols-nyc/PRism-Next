@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { parsePreviewRequest } from "./parse-request";
 
+vi.mock("server-only", () => ({}));
+
 const url = "https://github.com/Atlas/web/pull/142";
 const validBody = JSON.stringify({ url });
 
@@ -15,9 +17,13 @@ function post(body: string, contentType: string | null = "application/json") {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
+  vi.stubEnv("PRISM_MAX_CHANGED_FILES", undefined);
+  vi.stubEnv("PRISM_MAX_CHANGED_LINES", undefined);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -39,14 +45,65 @@ async function expectInputError(
   });
 }
 
-test("accepts a JSON request with a charset and returns the PR identity", async () => {
+test("accepts JSON with a charset and uses defaults for absent settings", async () => {
   const request = post(validBody, "application/json; charset=utf-8");
   expect(await parsePreviewRequest(request)).toEqual({
-    owner: "Atlas",
-    repository: "web",
-    number: 142,
+    pullRequest: { owner: "Atlas", repository: "web", number: 142 },
+    limits: { changedFiles: 50, changedLines: 2_000 },
   });
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["10", undefined, 10, 2_000],
+  [undefined, "500", 50, 500],
+  ["10", "500", 10, 500],
+] as const)(
+  "reads server limits of %s files and %s lines",
+  async (files, lines, changedFiles, changedLines) => {
+    vi.stubEnv("PRISM_MAX_CHANGED_FILES", files);
+    vi.stubEnv("PRISM_MAX_CHANGED_LINES", lines);
+    expect(await parsePreviewRequest(post(validBody))).toEqual({
+      pullRequest: { owner: "Atlas", repository: "web", number: 142 },
+      limits: { changedFiles, changedLines },
+    });
+  },
+);
+
+for (const setting of ["PRISM_MAX_CHANGED_FILES", "PRISM_MAX_CHANGED_LINES"]) {
+  test.each(["", "0", "-1", "1.5", "10files", "1e3", "9007199254740992"])(
+    `rejects invalid ${setting}=%j before contacting GitHub`,
+    async (value) => {
+      vi.stubEnv(setting, value);
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const response = await parsePreviewRequest(post(validBody));
+      expect(fetch).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(setting));
+      if (!(response instanceof Response)) {
+        throw new Error("Expected a configuration error");
+      }
+      expect(response.status).toBe(500);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toStrictEqual({
+        error: {
+          code: "preview_unavailable",
+          message: "Preview is temporarily unavailable. Please try again later.",
+        },
+      });
+    },
+  );
+}
+
+test("rejects an invalid URL before checking server settings", async () => {
+  vi.stubEnv("PRISM_MAX_CHANGED_LINES", "0");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await expectInputError(
+    post('{"url":"invalid"}'),
+    400,
+    "invalid_pr_url",
+    "https://github.com/owner/repo/pull/123",
+  );
+  expect(log).not.toHaveBeenCalled();
 });
 
 test.each([null, "text/plain", "application/jsonp"])(
