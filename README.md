@@ -17,6 +17,20 @@ pnpm run dev
 Open [localhost:3000](http://localhost:3000). The home page lives in
 `app/page.tsx`. See the [design guide](docs/DESIGN.md) for the submission mockup.
 
+## Preview limits
+
+The server uses these defaults when the variables are unset. To override either
+one locally, set it in `.env.local` at the repository root and restart Next.js.
+
+| Server variable | Default | What it counts |
+| --- | ---: | --- |
+| `PRISM_MAX_CHANGED_FILES` | 50 | Files changed in the PR |
+| `PRISM_MAX_CHANGED_LINES` | 2,000 | Additions plus deletions |
+
+Use positive whole numbers written as decimal digits, such as `2000`. A blank
+or invalid value stops preview before any GitHub request. The server log names
+the setting to fix. The browser receives a generic `preview_unavailable` error.
+
 ## Checks
 
 - `pnpm run lint` runs ESLint.
