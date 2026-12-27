@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  previewErrorSchema,
+  previewSuccessSchema,
+} from "../../../lib/schemas/preview-response";
 import { POST } from "./route";
 
 vi.mock("server-only", () => ({}));
@@ -105,7 +109,10 @@ async function expectJson(
   expect(response.headers.has("location")).toBe(false);
   expect(response.headers.has("set-cookie")).toBe(false);
   expect(response.headers.has("x-review-id")).toBe(false);
-  expect(await response.json()).toStrictEqual(body);
+  const json: unknown = await response.json();
+  expect(json).toStrictEqual(body);
+  const schema = response.ok ? previewSuccessSchema : previewErrorSchema;
+  expect(schema.parse(json)).toStrictEqual(json);
 }
 
 test("a copied fork link returns the public preview at both size limits", async () => {
