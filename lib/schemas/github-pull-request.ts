@@ -24,4 +24,4 @@ export const githubPullRequestSchema = z.object({
   changed_files: count,
   additions: count,
   deletions: count,
-});
+}).refine(({ additions, deletions }) => Number.isSafeInteger(additions + deletions));
