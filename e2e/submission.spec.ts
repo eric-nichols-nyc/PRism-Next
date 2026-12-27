@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
 
 test("PRism opens in dark mode even under a light system theme", async ({
   page,
@@ -13,44 +13,82 @@ test("PRism opens in dark mode even under a light system theme", async ({
   );
 });
 
-const example = "https://github.com/owner/repo/pull/123";
+const example = "https://github.com/Atlas/web/pull/142";
 
-for (const value of ["", "https://github.com/", example]) {
-  test(`unavailable preview leaves input local for ${value || "an empty field"}`, async ({
+for (const activation of ["field Enter", "click", "button Enter", "button Space"]) {
+  test(`${activation} submits once without navigating`, async ({
     page,
   }) => {
+    const pending = Promise.withResolvers<void>();
+    await page.route("**/api/previews", async (route) => {
+      await pending.promise;
+      await route.fulfill({
+        json: {
+          repository: "Atlas/web",
+          number: 142,
+          title: "Add search",
+          author: "sam",
+          description: "Search all pages",
+          base: { branch: "main", sha: "a".repeat(40) },
+          head: { branch: "search", sha: "b".repeat(40) },
+          changedFiles: 6,
+          additions: 128,
+          deletions: 42,
+        },
+      });
+    });
     await page.goto("/");
     const field = page.getByRole("textbox", {
       name: "GitHub pull request URL",
     });
     const preview = page.getByRole("button", { name: "Preview" });
-    await expect(preview).toBeDisabled();
-    const original = await page.getByRole("main").innerText();
-    const requests: string[] = [];
+    const status = page.getByRole("status");
+    const requests: Request[] = [];
     page.on("request", (request) => {
       if (
         request.isNavigationRequest() ||
         ["fetch", "xhr"].includes(request.resourceType())
       ) {
-        requests.push(request.url());
+        requests.push(request);
       }
     });
 
-    await field.fill(value);
-    await field.press("Enter");
-    // Exercise a real pointer event even though the button is aria-disabled.
+    await field.pressSequentially(example);
+    expect(requests).toHaveLength(0);
+    if (activation === "field Enter") {
+      await field.press("Enter");
+    } else if (activation === "click") {
+      await preview.click();
+    } else {
+      await page.keyboard.press("Tab");
+      await expect(preview).toBeFocused();
+      await page.keyboard.press(activation === "button Enter" ? "Enter" : "Space");
+    }
+
+    await expect(status).toHaveText("Loading preview…");
+    await expect(status).toBeVisible();
+    await expect(field).toBeEditable();
+    await expect(preview).toBeDisabled();
+    // Exercise a real pointer event on the focusable, aria-disabled button.
     await preview.click({ force: true });
     await preview.press("Enter");
     await preview.press("Space");
+    await field.press("Enter");
+    await expect(status).toHaveText("Loading preview…");
+    await expect.poll(() => requests.length).toBe(1);
+    const [request] = requests;
+    expect(request.url()).toBe(new URL("/api/previews", page.url()).href);
+    expect(request.method()).toBe("POST");
+    expect(request.headers()["content-type"]).toBe("application/json");
+    expect(request.postDataJSON()).toEqual({ url: example });
 
-    await expect(field).toBeEditable();
-    await expect(field).toHaveValue(value);
-    await expect(preview).toBeDisabled();
-    await expect(page.getByRole("main")).toHaveText(original, {
-      useInnerText: true,
-    });
+    pending.resolve();
+    await expect(status).toHaveText("Preview loaded for Atlas/web #142.");
+    await expect(status).toBeVisible();
+    await expect(preview).toBeEnabled();
+    await expect(field).toHaveValue(example);
     await expect(page).toHaveURL("/");
-    expect(requests).toEqual([]);
+    expect(requests).toHaveLength(1);
   });
 }
 
@@ -116,6 +154,14 @@ test("keyboard focus and status are immediate with reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/api/previews", async (route) => {
+    await pending.promise;
+    await route.fulfill({
+      status: 502,
+      json: { error: { code: "github_unavailable", message: "Lookup failed" } },
+    });
+  });
   await page.goto("/");
   const field = page.getByRole("textbox");
   const preview = page.getByRole("button", { name: "Preview" });
@@ -127,16 +173,20 @@ test("keyboard focus and status are immediate with reduced motion", async ({
   await page.keyboard.press("Tab");
   await expect(preview).toBeFocused();
   await expect(preview).toHaveCSS("outline-style", "solid");
-  await expect(preview).toHaveAccessibleDescription(
-    "Preview is not available yet.",
-  );
-  const status = page.getByText("Preview is not available yet.");
+  await page.keyboard.press("Enter");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Loading preview…");
+  await expect(preview).toBeFocused();
   const team = page.getByRole("list", { name: "Review team" });
   for (const element of [label, preview, status, team]) {
     await expect(element).toBeVisible();
     await expect(element).toHaveCSS("animation-name", "none");
     await expect(element).toHaveCSS("transition-duration", "0s");
   }
+  pending.resolve();
+  await expect(status).toHaveText(/try again/i);
+  await expect(status).toBeVisible();
+  await expect(preview).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(field).toBeFocused();
   await expect(field).toHaveValue(example);
