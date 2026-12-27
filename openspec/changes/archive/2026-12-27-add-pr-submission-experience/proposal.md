@@ -2,15 +2,15 @@
 
 ## Why
 
-PRism can look up a public pull request, but the home page still tells developers that Preview is unavailable. Connecting the two completes [milestone 1](../../../../docs/ROADMAP.md#vertical-slices-and-end-to-end-milestones) so a developer can check the exact revision and size of a PR before any review work begins.
+Developers need to check the exact revision and size of a public PR before any review work begins. Change 03 connects the home page to the preview API and makes failures actionable.
 
 ## What Changes
 
-- Enable Preview on the home page. Submit the URL to `POST /api/previews` and show loading feedback while keeping the field editable.
+- Show loading, preview and errors in place on `/`. Submit the URL to `POST /api/previews` while keeping the field editable.
 - Show the PR identity, author, description, source and target branches with their commits, and change counts in a read-only preview.
 - Clear the result on any edit. Ignore late responses, even if the developer returns to the same URL.
 - Preserve the URL on failure. Explain what to correct, which size limits were exceeded or when to retry.
-- Verify the full browser-to-server flow at desktop and mobile widths with simulated GitHub responses and zero review starts or model calls.
+- Check submission, keyboard access, preview details and error recovery with controlled responses. [Task 2.3](../../verify-preview-milestone/tasks.md) covers the remaining desktop and mobile layout and accessibility checks.
 
 ## Capabilities
 
@@ -24,8 +24,10 @@ PRism can look up a public pull request, but the home page still tells developer
 
 Change 03 depends on the [submission screen from 01](../../../specs/pr-submission/spec.md) and the [preview API from 02](../../../specs/github-pr-preview/spec.md). It changes the form, adds preview UI, updates component and browser coverage, and refreshes the README and API guide. The existing REST contract, server limits and GitHub access stay unchanged. No new runtime dependency is planned.
 
+The separate [`verify-preview-milestone` change](../../verify-preview-milestone/proposal.md) must pass before [milestone 1](../../../../docs/ROADMAP.md#preview-verification) can close. It owns the end-to-end trace and full verification across 01–03.
+
 Review sessions belong to 04 and the Start review action to 05. This change adds no confirmation, agents, progress stream or persistent state.
 
 ## Learning objectives
 
-Trace one submission from the browser through the Next.js Route Handler, Zod validation and the server's GitHub fetch back to the UI. Compare an issue URL with malformed GitHub metadata. Predict which case reaches GitHub, then check the request counts and the recovery message in each case.
+Follow a preview response from the Route Handler through the browser's Zod schema to the UI. Predict what happens when an old response arrives after an edit, then check which request can update the form.

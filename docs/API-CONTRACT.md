@@ -79,10 +79,11 @@ exactly, with 50 files and 2,000 changed lines (additions plus deletions).
 Each preview reads both commit SHAs and the counts again because either branch
 can move.
 
-The form [validates the response](../lib/schemas/preview-response.ts) and shows
-the repository and PR number. It abbreviates the source (`head`) and target
-(`base`) SHAs to seven characters. For the example above, the summary reads
-`Source bbbbbbb → Target aaaaaaa · 50 files · +1200 −800`.
+The form [validates the response](../lib/schemas/preview-response.ts) and
+shows a [preview card](../components/pull-request-preview.tsx). In this example,
+**Source** shows `search` at `bbbbbbb` and **Target** shows `main` at `aaaaaaa`.
+Expand either row to see the full commit SHA. The card lists 50 changed files,
+1,200 additions and 800 deletions below the description.
 
 ### Failures
 
