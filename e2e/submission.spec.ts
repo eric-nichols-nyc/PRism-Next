@@ -97,6 +97,74 @@ for (const activation of ["field Enter", "click", "button Enter", "button Space"
   });
 }
 
+test("preview recovery updates the URL guidance after an edit", async ({ page }) => {
+  const issue = example.replace("/pull/", "/issues/");
+  await page.route("**/api/previews", (route) => {
+    const invalid = route.request().postDataJSON().url === issue;
+    const code = invalid ? "invalid_pr_url" : "pr_unavailable";
+    return route.fulfill({
+      status: invalid ? 400 : 404,
+      json: { error: { code, message: "Internal details" } },
+    });
+  });
+  await page.goto("/");
+  const field = page.getByRole("textbox");
+  const status = page.getByRole("status");
+  await field.fill(issue);
+  await field.press("Enter");
+  await expect(status).toContainText("https://github.com/owner/repo/pull/123");
+  await expect(field).toHaveValue(issue);
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await field.fill(example);
+  await expect(status).toBeEmpty();
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  await field.press("Enter");
+  await expect(field).toHaveAccessibleDescription(/URL.*current.*public/i);
+  await expect(field).toHaveValue(example);
+  await expect(page.locator("body")).not.toContainText("Internal details");
+});
+
+test("preview recovery waits for manual retry after the rate limit expires", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const requests: Request[] = [];
+  await page.route("**/api/previews", (route) => {
+    requests.push(route.request());
+    if (requests.length === 1) {
+      return route.fulfill({
+        status: 429,
+        json: {
+          error: {
+            code: "github_rate_limited",
+            message: "Internal details",
+            retryAfterSeconds: 30,
+          },
+        },
+      });
+    }
+    return route.fulfill({ json: pullRequest });
+  });
+  await page.goto("/");
+  const field = page.getByRole("textbox");
+  const status = page.getByRole("status");
+  await field.fill(example);
+  await field.press("Enter");
+  await expect(status).toHaveText(/try again in 30 seconds/i);
+  await expect(page.locator("body")).not.toContainText("Internal details");
+  await page.clock.fastForward(31_000);
+  await expect(field).toHaveValue(example);
+  await expect(field).toBeEditable();
+  expect(requests).toHaveLength(1);
+
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(status).toHaveText("Preview loaded for Atlas/web #142.");
+  const card = page.getByRole("region", { name: "Pull request preview" });
+  await expect(card).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[1].postDataJSON()).toEqual({ url: example });
+});
+
 test("preview keeps markup literal and exposes both commits by keyboard", async ({
   page,
 }) => {

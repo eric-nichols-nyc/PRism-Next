@@ -137,7 +137,7 @@ const updated = {
   deletions: 50,
 };
 
-async function startPreview() {
+async function startPreview(input = url) {
   // Ignore abort so the old request can still settle in either order.
   const first = Promise.withResolvers<Response>();
   const second = Promise.withResolvers<Response>();
@@ -152,11 +152,142 @@ async function startPreview() {
   const preview = screen.getByRole("button", { name: "Preview" });
   const status = screen.getByRole("status");
   await user.click(field);
-  await user.paste(url);
+  if (input) await user.paste(input);
   await user.keyboard("{Enter}");
   expect(status).toHaveTextContent("Loading preview");
   return { user, field, preview, status, fetch, first, second };
 }
+
+function errorResponse(status: number, error: Record<string, unknown>) {
+  return Response.json(
+    { error: { message: "Internal details", ...error } },
+    { status },
+  );
+}
+
+test.each(["", "bad link", "https://github.com/Atlas/web/issues/142"])(
+  "shows the PR format for %j and clears the correction on edit",
+  async (input) => {
+    const { user, field, status, first, fetch } = await startPreview(input);
+    await act(async () =>
+      first.resolve(errorResponse(400, { code: "invalid_pr_url" })),
+    );
+    expect(field).toHaveValue(input);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription(status.textContent);
+    expect(status).toHaveTextContent("https://github.com/owner/repo/pull/123");
+    expect(document.body).not.toHaveTextContent("Internal details");
+
+    await user.keyboard("x");
+    expect(status).toBeEmptyDOMElement();
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(field).not.toHaveAccessibleDescription();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("asks for a current URL and public access without disclosing private details", async () => {
+  const { field, status, first } = await startPreview();
+  await act(async () =>
+    first.resolve(errorResponse(404, { code: "pr_unavailable" })),
+  );
+  expect(status).toHaveTextContent(/current.*URL|URL.*current/i);
+  expect(status).toHaveTextContent(/public/i);
+  expect(field).toHaveAccessibleDescription(status.textContent);
+  expect(field).toHaveValue(url);
+  expect(document.body).not.toHaveTextContent("Internal details");
+});
+
+const changedFiles = { actual: 11, maximum: 10 };
+const changedLines = { actual: 501, maximum: 500 };
+
+test.each([{ changedFiles }, { changedLines }, { changedFiles, changedLines }])(
+  "shows only the exceeded limits for %j",
+  async (limits) => {
+    const { field, status, first } = await startPreview();
+    await act(async () =>
+      first.resolve(errorResponse(422, { code: "pr_too_large", limits })),
+    );
+    expect(status).toHaveTextContent(/smaller pull request/i);
+    if ("changedFiles" in limits) {
+      expect(status).toHaveTextContent("11 changed files (maximum 10)");
+    } else {
+      expect(status).not.toHaveTextContent(/files/i);
+    }
+    if ("changedLines" in limits) {
+      expect(status).toHaveTextContent("501 changed lines (maximum 500)");
+    } else {
+      expect(status).not.toHaveTextContent(/lines/i);
+    }
+    expect(field).toHaveValue(url);
+    expect(document.body).not.toHaveTextContent("Internal details");
+  },
+);
+
+test.each([
+  [undefined, "later"],
+  [0, "in 0 seconds"],
+  [1, "in 1 second"],
+  [37, "in 37 seconds"],
+] as const)(
+  "shows GitHub retry timing only when supplied (%s)",
+  async (retryAfterSeconds, when) => {
+    const { field, status, first, fetch } = await startPreview();
+    const error = { code: "github_rate_limited", retryAfterSeconds };
+    await act(async () => first.resolve(errorResponse(429, error)));
+    expect(status).toHaveTextContent(/GitHub.*limit/i);
+    expect(status).toHaveTextContent(`Try again ${when}.`);
+    if (retryAfterSeconds === undefined) {
+      expect(status).not.toHaveTextContent(/second|\d/i);
+    }
+    expect(field).toHaveValue(url);
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(document.body).not.toHaveTextContent("Internal details");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },
+);
+
+test.each([
+  [
+    "server failure",
+    errorResponse(500, { code: "preview_unavailable" }),
+    /temporarily unavailable/i,
+  ],
+  ["timeout", errorResponse(504, { code: "github_timeout" }), /too long/i],
+  ["GitHub outage", errorResponse(502, { code: "github_unavailable" }), /GitHub/i],
+  [
+    "invalid GitHub data",
+    errorResponse(502, { code: "invalid_github_response" }),
+    /verify/i,
+  ],
+  ["unknown code", errorResponse(502, { code: "unexpected" })],
+  ["missing counts", errorResponse(422, { code: "pr_too_large" })],
+  ["malformed JSON", new Response("Internal details", { status: 502 })],
+  ["malformed success JSON", new Response("Internal details")],
+  ["invalid success", Response.json({ title: "Internal details" })],
+  ["network failure", new TypeError("Internal details")],
+] as const)("allows manual retry after %s", async (_, failure, reason?: RegExp) => {
+  const { user, field, preview, status, fetch, first, second } =
+    await startPreview();
+  await act(async () => {
+    if (failure instanceof Error) first.reject(failure);
+    else first.resolve(failure);
+  });
+  expect(status).toHaveTextContent(reason ?? /couldn’t load the preview/i);
+  expect(status).toHaveTextContent(/try again/i);
+  expect(document.body).not.toHaveTextContent("Internal details");
+  expect(screen.queryByRole("region", { name: "Pull request preview" })).toBeNull();
+  expect(field).toHaveValue(url);
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  await user.click(preview);
+  expect(status).toHaveTextContent("Loading preview");
+  expect(fetch.mock.calls[1][1]?.body).toBe(JSON.stringify({ url }));
+  await act(async () => second.resolve(Response.json(updated)));
+  expect(status).toHaveTextContent("Preview loaded");
+  expect(screen.getByText("ddddddd")).toBeVisible();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
 
 test("the read-only card identifies the PR and its change counts", async () => {
   const { first, status } = await startPreview();

@@ -28,9 +28,10 @@ target commit IDs, changed files, additions, and deletions. Edit the URL to
 clear the result. Even if you restore the original URL, submit again to see
 the latest revision.
 
-If the lookup fails, the form keeps the URL and asks you to try again. For
-HTTP errors, find `error.code` in the POST response in your browser’s Network
-panel and look up the [recovery steps](docs/API-CONTRACT.md#failures).
+If the lookup fails, the form keeps the URL and explains what to check or
+when to try again. It shows each exceeded size limit and any retry delay
+GitHub provides. Edit the URL to clear the message or select **Preview**
+to retry. See the [recovery steps](docs/API-CONTRACT.md#failures) for details.
 
 ## Preview limits
 

@@ -86,11 +86,12 @@ the repository and PR number. It abbreviates the source (`head`) and target
 
 ### Failures
 
-The form keeps the URL editable and shows “Couldn’t load the preview. Please
-try again.” It never retries automatically. For an HTTP error, inspect the
-`/api/previews` response in the browser’s Network panel for `error.code` and
-`error.message`. A network failure or an invalid success payload produces
-the same message on the page.
+The form keeps the URL editable and never retries automatically. It uses
+the validated `error.code` to explain how to correct the URL, check public
+access, choose a smaller PR or retry. Counts come from `error.limits` and
+any delay comes from `error.retryAfterSeconds`. The form never displays
+the server’s `error.message` directly. Network failures, unknown error codes
+and unreadable responses show “Couldn’t load the preview. Please try again.”
 
 **HTTP 400, zero GitHub calls.** An issue URL such as
 `https://github.com/Atlas/web/issues/142` fails URL validation before the lookup.
