@@ -1,6 +1,61 @@
+"use client";
+
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import {
+  previewSuccessSchema,
+  type Preview,
+} from "../lib/schemas/preview-response";
+
+type PreviewState =
+  | { status: "idle" | "loading" | "failure" }
+  | { status: "success"; preview: Preview };
+
 export default function PullRequestInput() {
+  const [state, setState] = useState<PreviewState>({ status: "idle" });
+  const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      const request = activeRequest.current;
+      activeRequest.current = null;
+      request?.abort();
+    };
+  }, []);
+
+  async function submitPreview(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (activeRequest.current) return;
+
+    const url = new FormData(event.currentTarget).get("url");
+    const request = new AbortController();
+    activeRequest.current = request;
+    setState({ status: "loading" });
+
+    let result: PreviewState;
+    try {
+      const response = await fetch("/api/previews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+        signal: request.signal,
+      });
+      if (response.ok) {
+        const preview = previewSuccessSchema.parse(await response.json());
+        result = { status: "success", preview };
+      } else {
+        result = { status: "failure" };
+      }
+    } catch {
+      result = { status: "failure" };
+    }
+
+    if (activeRequest.current !== request) return;
+    activeRequest.current = null;
+    setState(result);
+  }
+
   return (
-    <div className="mt-10 sm:mt-12">
+    <form noValidate onSubmit={submitPreview} className="mt-10 sm:mt-12">
       <div className="flex flex-col gap-3 md:flex-row md:gap-4">
         <label className="flex h-13 min-w-0 items-center rounded-xl border border-[#5c586f] bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-focus md:h-15 md:flex-1 md:px-5">
           <span className="sr-only">GitHub pull request URL</span>
@@ -15,6 +70,7 @@ export default function PullRequestInput() {
           <span className="mx-2 h-5 border-l border-white/20 md:mx-4 md:h-6" />
           <input
             type="url"
+            name="url"
             spellCheck={false}
             autoComplete="off"
             placeholder="https://github.com/owner/repo/pull/123"
@@ -22,33 +78,19 @@ export default function PullRequestInput() {
           />
         </label>
         <button
-          type="button"
-          aria-disabled="true"
-          aria-describedby="preview-availability"
-          className="h-12 cursor-not-allowed rounded-xl bg-accent/85 px-10 font-semibold text-background focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus md:h-15 md:text-lg"
+          type="submit"
+          aria-disabled={state.status === "loading"}
+          className="h-12 cursor-pointer rounded-xl bg-accent px-10 font-semibold text-background hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus aria-disabled:cursor-wait aria-disabled:bg-accent/70 md:h-15 md:text-lg"
         >
           Preview
         </button>
       </div>
-      <p
-        id="preview-availability"
-        className="mt-4 flex items-center justify-center gap-2 text-sm text-muted"
-      >
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-        >
-          <circle cx="8" cy="8" r="6.5" />
-          <path d="M8 7.5v3.25M8 5.25v.1" />
-        </svg>
-        Preview is not available yet.
+      <p role="status" className="mt-4 min-h-5 text-sm wrap-anywhere text-muted">
+        {state.status === "loading" && "Loading preview…"}
+        {state.status === "success" &&
+          `Preview loaded for ${state.preview.repository} #${state.preview.number}.`}
+        {state.status === "failure" && "Couldn’t load the preview. Please try again."}
       </p>
-    </div>
+    </form>
   );
 }
