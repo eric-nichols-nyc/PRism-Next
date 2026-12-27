@@ -1,8 +1,8 @@
 # PRism API contract
 
-This guide describes how the Next.js UI and Next.js Route Handlers coordinate a
-V1 review. The review routes below are proposals. The current create-next-app
-scaffold does not yet expose review endpoints.
+`POST /api/previews` is implemented. The submission form does not call it yet.
+Review confirmation, progress streaming, and report retrieval are
+[proposed endpoints](#proposed-endpoints).
 
 ## Contract ownership
 
@@ -22,11 +22,110 @@ Use relative `/api` URLs, JSON for REST, and Server-Sent Events (SSE) for progre
 The Next.js server owns GitHub API access and model calls. Treat review IDs as opaque
 and use the same ID for progress and report retrieval.
 
+## Implemented endpoint — `POST /api/previews`
+
+The [Route Handler](../app/api/previews/route.ts) returns a snapshot of a public
+GitHub pull request. Preview never creates a review, calls a model, or writes to
+GitHub. All responses use JSON and `Cache-Control: no-store`.
+
+### Request
+
+Send exactly one field, `url`. The [request parser](../app/api/previews/parse-request.ts)
+validates the body with Zod and checks the PR URL. It accepts copied links with
+surrounding whitespace, a trailing slash, a query, or a fragment.
+
+```http
+POST /api/previews HTTP/1.1
+Host: localhost:3000
+Content-Type: application/json
+Content-Length: 47
+
+{"url":"https://github.com/Atlas/web/pull/142"}
+```
+
+### Success — HTTP 200
+
+For this example, the [server lookup](../lib/github/lookup-pull-request.ts)
+makes one anonymous `GET https://api.github.com/repos/Atlas/web/pulls/142`.
+It validates the response with Zod, checks that both repositories are public,
+and verifies the PR number and target repository. The handler then checks the
+[size limits](../README.md#preview-limits). This example meets both defaults
+exactly, with 50 files and 2,000 changed lines (additions plus deletions).
+
+```json
+{
+  "repository": "Atlas/web",
+  "number": 142,
+  "title": "Add search",
+  "author": "sam",
+  "description": "Search **all** pages.",
+  "base": { "branch": "main", "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+  "head": { "branch": "search", "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+  "changedFiles": 50,
+  "additions": 1200,
+  "deletions": 800
+}
+```
+
+`author` and `description` can each be `null`. Treat PR text as untrusted data.
+Each preview reads both commit SHAs and the counts again because either branch
+can move.
+
+### Failures
+
+**HTTP 400, zero GitHub calls.** An issue URL such as
+`https://github.com/Atlas/web/issues/142` fails URL validation before the lookup.
+
+```json
+{
+  "error": {
+    "code": "invalid_pr_url",
+    "message": "Use a GitHub pull request URL like https://github.com/owner/repo/pull/123."
+  }
+}
+```
+
+**HTTP 502, one GitHub call.** If GitHub returns malformed JSON, missing fields,
+or PR 143 for the requested PR 142, the lookup rejects the response without retrying.
+
+```json
+{
+  "error": {
+    "code": "invalid_github_response",
+    "message": "PRism couldn't verify the pull request data. Try previewing it again."
+  }
+}
+```
+
+| HTTP status | Other `error.code` values | Cause and recovery |
+| --- | --- | --- |
+| 400 | `invalid_request` | Send valid JSON with only a string `url`. |
+| 404 | `pr_unavailable` | Check the current URL and public access to both repositories. PRism does not follow redirects. |
+| 415 | `unsupported_media_type` | Set `Content-Type: application/json`. |
+| 422 | `pr_too_large` | Choose a smaller PR. For each exceeded limit, `error.limits.changedFiles` or `error.limits.changedLines` gives `actual` and `maximum`. |
+| 429 | `github_rate_limited` | Retry later. When known, the delay in seconds appears in both `Retry-After` and `error.retryAfterSeconds`. |
+| 500 | `preview_unavailable` | The server operator must correct invalid preview limits before retrying. |
+| 502 | `github_unavailable` | Retry later after a network or GitHub failure. |
+| 504 | `github_timeout` | The ten-second lookup deadline expired. Try previewing again. |
+
+### Reproduce the two validation failures
+
+From the repository root with Node.js 24 and dependencies installed, run the
+[Route Handler tests](../app/api/previews/route.test.ts) with simulated GitHub
+responses. No server or credentials are needed.
+
+```sh
+pnpm test app/api/previews/route.test.ts \
+  -t 'invalid PR URL|invalid GitHub data' --reporter=verbose --hideSkippedTests
+```
+
+Expect four passing cases. The URL test asserts zero calls to `fetch`. Each of
+the three invalid GitHub responses requires exactly one metadata GET.
+
 ## Proposed endpoints
 
 | Method and path | Purpose |
 | --- | --- |
-| `POST /api/previews` | Validate a public PR URL, check limits, and return a preview of the current revision. No review or model call starts here. |
 | `POST /api/reviews` | Accept explicit confirmation of a current preview, start work, and return a new review ID. A changed PR requires a fresh preview and confirmation. |
 | `GET /api/reviews/{review_id}/events` | Subscribe or reconnect to progress for an existing review. |
 | `GET /api/reviews/{review_id}/report` | Fetch the stored, validated report for a completed or partial review. |
