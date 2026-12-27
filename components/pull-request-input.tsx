@@ -14,13 +14,18 @@ export default function PullRequestInput() {
   const [state, setState] = useState<PreviewState>({ status: "idle" });
   const activeRequest = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    return () => {
-      const request = activeRequest.current;
-      activeRequest.current = null;
-      request?.abort();
-    };
-  }, []);
+  function invalidateRequest() {
+    const request = activeRequest.current;
+    activeRequest.current = null;
+    request?.abort();
+  }
+
+  useEffect(() => invalidateRequest, []);
+
+  function handleEdit() {
+    invalidateRequest();
+    if (state.status !== "idle") setState({ status: "idle" });
+  }
 
   async function submitPreview(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,6 +59,8 @@ export default function PullRequestInput() {
     setState(result);
   }
 
+  const preview = state.status === "success" ? state.preview : null;
+
   return (
     <form noValidate onSubmit={submitPreview} className="mt-10 sm:mt-12">
       <div className="flex flex-col gap-3 md:flex-row md:gap-4">
@@ -71,6 +78,7 @@ export default function PullRequestInput() {
           <input
             type="url"
             name="url"
+            onChange={handleEdit}
             spellCheck={false}
             autoComplete="off"
             placeholder="https://github.com/owner/repo/pull/123"
@@ -87,10 +95,16 @@ export default function PullRequestInput() {
       </div>
       <p role="status" className="mt-4 min-h-5 text-sm wrap-anywhere text-muted">
         {state.status === "loading" && "Loading preview…"}
-        {state.status === "success" &&
-          `Preview loaded for ${state.preview.repository} #${state.preview.number}.`}
+        {preview && `Preview loaded for ${preview.repository} #${preview.number}.`}
         {state.status === "failure" && "Couldn’t load the preview. Please try again."}
       </p>
+      {preview && (
+        <p className="mt-1 text-sm text-muted">
+          Source <code>{preview.head.sha.slice(0, 7)}</code> → Target{" "}
+          <code>{preview.base.sha.slice(0, 7)}</code> · {preview.changedFiles}{" "}
+          {preview.changedFiles === 1 ? "file" : "files"} · +{preview.additions} −{preview.deletions}
+        </p>
+      )}
     </form>
   );
 }

@@ -4,7 +4,7 @@
 
 - [x] 1.1 Define browser-safe Zod schemas for preview success and error responses in `lib/schemas/`. Test with actual Route Handler responses from simulated GitHub fixtures, including nullable fields, structured limits, optional retry timing and malformed payload rejection.
 - [x] 1.2 Make `components/pull-request-input.tsx` an interactive form with accessible loading, success and failure feedback. Replace unavailable-state assertions in `app/page.test.tsx` and `e2e/submission.spec.ts`. Verify typing sends nothing, all keyboard and pointer submission paths send exactly one relative JSON POST, and repeated activation while pending causes no duplicate or navigation. Use controlled responses for these tests.
-- [ ] 1.3 Invalidate the active request and clear feedback on edit. Use deferred responses in component tests to prove that late successes, errors and cleanup cannot overwrite a newer pending or completed request, even after restoring the original URL. Verify resubmission can show fresh commits.
+- [x] 1.3 Invalidate the active request and clear feedback on edit. Use deferred responses in component tests to prove that late successes, errors and cleanup cannot overwrite a newer pending or completed request, even after restoring the original URL. Verify resubmission can show fresh commits.
 - [ ] 1.4 Update the README and API guide to describe the connected form. Verify the documented request and guidance against the handler and remove obsolete claims that Preview is unavailable.
 
 ## 2. Present the revision and recovery options

@@ -88,6 +88,11 @@ for (const activation of ["field Enter", "click", "button Enter", "button Space"
     await expect(preview).toBeEnabled();
     await expect(field).toHaveValue(example);
     await expect(page).toHaveURL("/");
+    await expect(page.getByText("bbbbbbb")).toBeVisible();
+    await field.fill(example.slice(0, -1));
+    await expect(field).toHaveValue(example.slice(0, -1));
+    await expect(status).toBeEmpty();
+    await expect(page.getByText("bbbbbbb")).toHaveCount(0);
     expect(requests).toHaveLength(1);
   });
 }
@@ -190,4 +195,6 @@ test("keyboard focus and status are immediate with reduced motion", async ({
   await page.keyboard.press("Shift+Tab");
   await expect(field).toBeFocused();
   await expect(field).toHaveValue(example);
+  await field.fill(example.slice(0, -1));
+  await expect(status).toBeEmpty();
 });

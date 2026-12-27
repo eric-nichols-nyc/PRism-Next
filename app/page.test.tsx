@@ -2,7 +2,14 @@
 
 import "@testing-library/jest-dom/vitest";
 import userEvent from "@testing-library/user-event";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import Home from "./page";
 
@@ -102,6 +109,141 @@ test.each([
     expect(status).not.toHaveTextContent("Internal details");
     expect(field).toHaveValue(url);
     expect(preview).not.toHaveAttribute("aria-disabled", "true");
+    await user.type(field, "4");
+    expect(status).toBeEmptyDOMElement();
     expect(fetch).toHaveBeenCalledTimes(1);
   },
 );
+
+const url = "https://github.com/Atlas/web/pull/142";
+const original = {
+  repository: "Atlas/web",
+  number: 142,
+  title: "Add search",
+  author: "sam",
+  description: "Search all pages",
+  base: { branch: "main", sha: "a".repeat(40) },
+  head: { branch: "search", sha: "b".repeat(40) },
+  changedFiles: 6,
+  additions: 128,
+  deletions: 42,
+};
+const updated = {
+  ...original,
+  base: { branch: "main", sha: "c".repeat(40) },
+  head: { branch: "search", sha: "d".repeat(40) },
+  changedFiles: 8,
+  additions: 150,
+  deletions: 50,
+};
+
+async function startPreview() {
+  // Ignore abort so the old request can still settle in either order.
+  const first = Promise.withResolvers<Response>();
+  const second = Promise.withResolvers<Response>();
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise);
+  vi.stubGlobal("fetch", fetch);
+  const user = userEvent.setup();
+  render(<Home />);
+  const field = screen.getByRole("textbox");
+  const preview = screen.getByRole("button", { name: "Preview" });
+  const status = screen.getByRole("status");
+  await user.click(field);
+  await user.paste(url);
+  await user.keyboard("{Enter}");
+  expect(status).toHaveTextContent("Loading preview");
+  return { user, field, preview, status, fetch, first, second };
+}
+
+test("restoring the URL leaves the form idle until a fresh submission", async () => {
+  const { user, field, preview, status, fetch, first, second } = await startPreview();
+  await user.keyboard("3");
+  expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(status).toBeEmptyDOMElement();
+  expect(preview).toHaveAttribute("aria-disabled", "false");
+  await user.keyboard("{Backspace}");
+  expect(field).toHaveValue(url);
+  await act(async () => first.resolve(Response.json(original)));
+  expect(status).toBeEmptyDOMElement();
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  await user.keyboard("{Enter}");
+  expect(fetch.mock.calls[1][1]?.body).toBe(JSON.stringify({ url }));
+  await act(async () => second.resolve(Response.json(updated)));
+  expect(status).toHaveTextContent("Atlas/web #142");
+  expect(screen.getByRole("main")).toHaveTextContent(
+    "Source ddddddd → Target ccccccc · 8 files · +150 −50",
+  );
+  expect(screen.queryByText(/aaaaaaa|bbbbbbb/)).not.toBeInTheDocument();
+
+  await user.keyboard("{Backspace}");
+  expect(status).toBeEmptyDOMElement();
+  expect(screen.queryByText(/ccccccc|ddddddd/)).not.toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("a late response body cannot replace a newer failure", async () => {
+  const { user, status, first, second } = await startPreview();
+  const body = Promise.withResolvers<typeof original>();
+  const response = Response.json(original);
+  const readBody = vi.spyOn(response, "json").mockReturnValue(body.promise);
+  await act(async () => first.resolve(response));
+  expect(readBody).toHaveBeenCalledOnce();
+
+  await user.keyboard("{Backspace}3{Enter}");
+  await act(async () => second.resolve(new Response(null, { status: 502 })));
+  expect(status).toHaveTextContent(/try again/i);
+  await act(async () => body.resolve(original));
+  expect(status).toHaveTextContent(/try again/i);
+  expect(screen.queryByText("bbbbbbb")).not.toBeInTheDocument();
+});
+
+for (const { number, edit } of [
+  { number: 143, edit: "{Backspace}3" },
+  { number: 142, edit: "3{Backspace}" },
+]) {
+  test.each([
+    ["success", "pending"],
+    ["HTTP error", "pending"],
+    ["network error", "pending"],
+    ["success", "complete"],
+    ["HTTP error", "complete"],
+    ["network error", "complete"],
+  ])(
+    `a late %s cannot disturb a %s submission for #${number}`,
+    async (outcome, timing) => {
+      const { user, field, preview, status, fetch, first, second } =
+        await startPreview();
+      await user.keyboard(`${edit}{Enter}`);
+      expect(fetch).toHaveBeenCalledTimes(2);
+
+      const finishReplacement = () =>
+        act(async () => second.resolve(Response.json({ ...updated, number })));
+      if (timing === "complete") await finishReplacement();
+
+      await act(async () => {
+        if (outcome === "success") {
+          first.resolve(Response.json(original));
+        } else if (outcome === "HTTP error") {
+          first.resolve(new Response(null, { status: 502 }));
+        } else {
+          first.reject(new TypeError("Connection lost"));
+        }
+      });
+      expect(field).toHaveValue(`https://github.com/Atlas/web/pull/${number}`);
+      if (timing === "pending") {
+        expect(status).toHaveTextContent("Loading preview");
+        expect(preview).toHaveAttribute("aria-disabled", "true");
+        await user.keyboard("{Enter}");
+        expect(fetch).toHaveBeenCalledTimes(2);
+        await finishReplacement();
+      }
+      expect(status).toHaveTextContent(`Atlas/web #${number}`);
+      expect(screen.getByText("ddddddd")).toBeVisible();
+      expect(preview).toHaveAttribute("aria-disabled", "false");
+    },
+  );
+}
