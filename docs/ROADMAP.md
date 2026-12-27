@@ -24,8 +24,8 @@ routes, payloads, policy values, and tools in the relevant feature change.
 
 A vertical slice connects the parts of PRism a developer needs to accomplish
 one goal. For example, 01 supplies the form, 02 retrieves PR data, and 03
-connects them. Each change can pass its own checks. The preview slice is
-complete when a developer can submit a URL and inspect the result in the browser.
+connects them. Each change can pass its own checks. The preview milestone
+remains open until [verification](#preview-verification) passes across all three changes.
 
 Read the milestones in the suggested work order. Each row lists the changes
 that contribute to the demonstration, building on earlier work. Milestone 2
@@ -34,7 +34,7 @@ the browser and API. Use simulated GitHub and model responses for repeatable che
 
 | Milestone | Change IDs | What to demonstrate |
 | --- | --- | --- |
-| 1. [Preview a PR](#1-preview) | 01–03 | Submit a public PR URL and see the matching revision. Edit the URL and watch the preview clear. Verify that no review or model call started. |
+| 1. [Preview a PR](#1-preview) | 01–03 + [verification](#preview-verification) | Submit a public PR URL and see the matching revision. Edit the URL and watch the preview clear. Verify that no review or model call started. |
 | 2. [Trace one specialist](#4-review-engine) | 11–12 | Run one specialist on a sample diff. Follow a read-only tool call to a supporting file at the same revision and inspect the structured result. |
 | 3. [Confirm and start](#2-execution-and-progress) | 04–05 | Delay the progress stream and double-click the confirmation button. Verify that exactly one review starts. A changed revision requires fresh confirmation. |
 | 4. [Follow live progress](#2-execution-and-progress) | 06–08 | Follow a controlled run on the dashboard. Drop the stream, reconnect to the same review ID, and verify the report is readable through the API as soon as completion arrives. |
@@ -86,7 +86,7 @@ checks below still apply regardless of the order we choose.
 
 ## 1. Preview
 
-Milestone 1 remains open until change 03 connects the form to the preview API.
+**Milestone 1 is open.** Changes 01–03 are implemented. [Preview verification](#preview-verification) remains outstanding.
 
 ### 01 · `establish-ui-foundation`
 
@@ -110,10 +110,23 @@ Milestone 1 remains open until change 03 connects the form to the preview API.
 
 ### 03 · `add-pr-submission-experience`
 
+**Implementation complete** · [OpenSpec tasks 1.1–2.2](../openspec/changes/add-pr-submission-experience/tasks.md)
+
 **Needs** 01, 02. Connect the URL form to preview.
 
 - A valid submission shows loading followed by the matching preview. Editing the URL invalidates that preview. An earlier response arriving late cannot restore it.
 - An invalid or oversized submission shows a correction the developer can make and keeps the URL editable. No preview action starts a review.
+
+### Preview verification
+
+**Needs** 01–03. [`verify-preview-milestone`](../openspec/changes/verify-preview-milestone/tasks.md)
+is required to close milestone 1. Task 2.3 covers long PR details and error
+messages, layout and accessibility on desktop and mobile.
+
+Trace the browser request through the real preview API with simulated GitHub responses on desktop and mobile. Verify
+success, clearing on edit, invalid input and invalid upstream data. Record
+request counts and confirm that preview starts no review, calls no model and
+writes nothing to GitHub.
 
 ## 2. Execution and progress
 
