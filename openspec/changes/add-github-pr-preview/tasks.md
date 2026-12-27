@@ -24,4 +24,32 @@
 ## 4. Verify change 02
 
 - [x] 4.1 Run `pnpm run lint`, `pnpm test`, `pnpm run build` and `pnpm run test:e2e` without provider credentials. Verify the build exposes `/api/previews` and both existing browser projects still show the unavailable action with no submission.
-- [ ] 4.2 Compare the results with every [preview scenario](specs/github-pr-preview/spec.md). Record the checks and mark only change 02 newly complete in the [roadmap](../../../docs/ROADMAP.md#1-preview), linking this record. Keep milestone 1 open for change 03 and verify `openspec validate --all --strict` passes.
+- [x] 4.2 Compare the results with every [preview scenario](specs/github-pr-preview/spec.md). Record the checks and mark only change 02 newly complete in the [roadmap](../../../docs/ROADMAP.md#1-preview), linking this record. Keep milestone 1 open for change 03 and verify `openspec validate --all --strict` passes.
+
+## Verification results
+
+All 17 [preview scenarios](specs/github-pr-preview/spec.md) passed with simulated GitHub responses. On Node.js 24, `pnpm run lint`, `pnpm test` (155 tests), `pnpm run build` and `pnpm run test:e2e` (12 tests) passed without provider credentials. The build listed `/api/previews` as a dynamic route. Strict OpenSpec validation passed for the active change and the submission spec.
+
+The [Route Handler tests](../../../app/api/previews/route.test.ts) exercise `POST` with real request objects and a stubbed `fetch`. They check the JSON body, status, `Cache-Control: no-store` and outbound calls. The [focused command](../../../docs/API-CONTRACT.md#reproduce-the-two-validation-failures) passed all four cases comparing invalid input with invalid GitHub data.
+
+| Scenario | Observed result |
+| --- | --- |
+| A copied link identifies a single PR | Whitespace, a trailing slash, query and fragment still produced one GET to `/repos/Atlas/web/pulls/142`. |
+| Invalid request body | Malformed JSON, a missing or non-string URL and extra fields returned 400 `invalid_request` with an example body and no lookup. |
+| Unsupported request format | Missing or non-JSON content types returned 415 `unsupported_media_type` with JSON instructions and no lookup. |
+| Unsupported or ambiguous URL | Invalid schemes, hosts, credentials, ports, paths and PR numbers returned 400 `invalid_pr_url` with an example URL and no lookup. |
+| Public PR from a fork | The 200 response contained only the documented PR fields, both branches and full SHAs, and change counts. Null author and description stayed null. |
+| A branch moves between previews | Moving either branch independently refreshed the SHA pair and counts on the second GET. |
+| Missing or non-public resource | Missing, denied, private and deleted-source cases shared one 404 `pr_unavailable` response without private details. |
+| Both limits reached | 50 files, 1,200 additions and 800 deletions returned 200. |
+| One or both limits exceeded | 51 files, 2,001 changed lines or both returned 422 `pr_too_large` with the actual and maximum values for each violation and guidance to choose a smaller PR. |
+| Server limits change | With limits of 10 files and 500 lines, equality passed. 11 files and 501 lines each failed independently. |
+| Invalid server limits | Invalid settings returned 500 `preview_unavailable` with retry guidance, no configuration details and no lookup. |
+| GitHub throttles requests | A throttled 403 or 429 returned 429 `github_rate_limited`. `Retry-After` and `error.retryAfterSeconds` matched in whole seconds or were both absent. |
+| Untrustworthy metadata | Invalid JSON, missing fields, bad counts or SHAs and mismatched PR identities produced 502 `invalid_github_response` after one GET. |
+| GitHub cannot complete the lookup | Network and 503 failures returned 502 `github_unavailable` with retry guidance and no upstream details. |
+| GitHub stalls | Stalls before headers and during the body read hit the same ten-second deadline. The handler returned 504 `github_timeout` without retrying. |
+| A provider redirect | The handler returned 404 `pr_unavailable` after one GET and never contacted the redirect target. |
+| Preview has no execution side effects | Success, rejection and repeat attempts made at most one anonymous metadata GET per request. Description instructions stayed plain text. No review, review ID, model call or repository write resulted. |
+
+At 1440 × 900 and 375 × 812, Chromium kept Preview unavailable. Pointer and keyboard attempts left the URL editable and sent no requests. Change 03 will connect the form to the API and verify milestone 1 in the browser.
