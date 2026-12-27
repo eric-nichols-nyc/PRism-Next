@@ -99,7 +99,7 @@ Milestone 1 remains open until change 03 connects the form to the preview API.
 
 ### 02 · `add-github-pr-preview`
 
-**Complete** · [OpenSpec change and verification](../openspec/changes/add-github-pr-preview/tasks.md#verification-results)
+**Complete** · [OpenSpec change and verification](../openspec/changes/archive/2026-12-27-add-github-pr-preview/tasks.md#verification-results)
 
 **Needs** none. Validate a public PR and retrieve metadata through a Next.js Route Handler.
 

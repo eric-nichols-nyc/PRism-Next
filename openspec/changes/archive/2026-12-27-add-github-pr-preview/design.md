@@ -2,7 +2,7 @@
 
 ## Context
 
-[Change 01](../../specs/pr-submission/spec.md) supplies an editable field and an unavailable Preview button. The project has no Route Handlers or Zod dependency yet. The [API guide](../../../docs/API-CONTRACT.md) proposes a REST lookup that can be exercised independently of the browser.
+[Change 01](../../../specs/pr-submission/spec.md) supplies an editable field and an unavailable Preview button. The project has no Route Handlers or Zod dependency yet. The [API guide](../../../../docs/API-CONTRACT.md) proposes a REST lookup that can be exercised independently of the browser.
 
 ## Goals / Non-Goals
 

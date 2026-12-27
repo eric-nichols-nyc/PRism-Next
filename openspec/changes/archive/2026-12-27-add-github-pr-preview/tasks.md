@@ -19,18 +19,18 @@
 - [x] 3.2 Enforce both inclusive limits. Test 49/50/51 files and 1,999/2,000/2,001 combined lines independently, both limits exceeded together, and custom limits. Check exact actual and maximum values for each violation.
 - [x] 3.3 Connect `app/api/previews/route.ts` to validation, lookup and limits. Exercise the exported POST with real Request objects and simulated GitHub responses. Assert each scenario's status, JSON shape, no-store policy, retry headers and safe messages. Verify malformed JSON and unsupported media types make zero outbound requests.
 - [x] 3.4 Across success, rejection and repeat attempts, assert the complete outbound call list contains only the expected metadata reads. Include instructions in a fixture description and verify they stay inert. Check that no review ID, session creation, model call or repository write occurs.
-- [x] 3.5 Update [the API guide](../../../docs/API-CONTRACT.md) to identify the implemented endpoint, leaving later routes proposed. Include a request, success and failure examples and a reproducible focused Vitest command. Run it and verify the invalid URL and invalid upstream data cases make zero and one GitHub calls respectively.
+- [x] 3.5 Update [the API guide](../../../../docs/API-CONTRACT.md) to identify the implemented endpoint, leaving later routes proposed. Include a request, success and failure examples and a reproducible focused Vitest command. Run it and verify the invalid URL and invalid upstream data cases make zero and one GitHub calls respectively.
 
 ## 4. Verify change 02
 
 - [x] 4.1 Run `pnpm run lint`, `pnpm test`, `pnpm run build` and `pnpm run test:e2e` without provider credentials. Verify the build exposes `/api/previews` and both existing browser projects still show the unavailable action with no submission.
-- [x] 4.2 Compare the results with every [preview scenario](specs/github-pr-preview/spec.md). Record the checks and mark only change 02 newly complete in the [roadmap](../../../docs/ROADMAP.md#1-preview), linking this record. Keep milestone 1 open for change 03 and verify `openspec validate --all --strict` passes.
+- [x] 4.2 Compare the results with every [preview scenario](specs/github-pr-preview/spec.md). Record the checks and mark only change 02 newly complete in the [roadmap](../../../../docs/ROADMAP.md#1-preview), linking this record. Keep milestone 1 open for change 03 and verify `openspec validate --all --strict` passes.
 
 ## Verification results
 
 All 17 [preview scenarios](specs/github-pr-preview/spec.md) passed with simulated GitHub responses. On Node.js 24, `pnpm run lint`, `pnpm test` (155 tests), `pnpm run build` and `pnpm run test:e2e` (12 tests) passed without provider credentials. The build listed `/api/previews` as a dynamic route. Strict OpenSpec validation passed for the active change and the submission spec.
 
-The [Route Handler tests](../../../app/api/previews/route.test.ts) exercise `POST` with real request objects and a stubbed `fetch`. They check the JSON body, status, `Cache-Control: no-store` and outbound calls. The [focused command](../../../docs/API-CONTRACT.md#reproduce-the-two-validation-failures) passed all four cases comparing invalid input with invalid GitHub data.
+The [Route Handler tests](../../../../app/api/previews/route.test.ts) exercise `POST` with real request objects and a stubbed `fetch`. They check the JSON body, status, `Cache-Control: no-store` and outbound calls. The [focused command](../../../../docs/API-CONTRACT.md#reproduce-the-two-validation-failures) passed all four cases comparing invalid input with invalid GitHub data.
 
 | Scenario | Observed result |
 | --- | --- |
